@@ -1,0 +1,58 @@
+{% extends "auth_base.html" %}
+{% block title %}Create Account · FitTrack{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+      <span>FitTrack</span>
+    </div>
+    <h2 class="auth-title">Create your account</h2>
+    <p class="auth-sub">Start tracking your fitness journey today</p>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div style="margin-bottom:1rem">
+        {{ form.username.label(class="form-label") }}
+        <div class="input-group">
+          <i class="bi bi-person input-icon"></i>
+          {{ form.username(class="form-control", placeholder="janedoe") }}
+        </div>
+        {% for e in form.username.errors %}<div style="color:var(--danger);font-size:.8rem;margin-top:.25rem">{{ e }}</div>{% endfor %}
+      </div>
+      <div style="margin-bottom:1rem">
+        {{ form.email.label(class="form-label") }}
+        <div class="input-group">
+          <i class="bi bi-envelope input-icon"></i>
+          {{ form.email(class="form-control", placeholder="you@example.com") }}
+        </div>
+        {% for e in form.email.errors %}<div style="color:var(--danger);font-size:.8rem;margin-top:.25rem">{{ e }}</div>{% endfor %}
+      </div>
+      <div style="margin-bottom:1rem">
+        {{ form.password.label(class="form-label") }}
+        <div class="input-group">
+          <i class="bi bi-lock input-icon"></i>
+          {{ form.password(class="form-control", placeholder="Min. 8 characters") }}
+        </div>
+        {% for e in form.password.errors %}<div style="color:var(--danger);font-size:.8rem;margin-top:.25rem">{{ e }}</div>{% endfor %}
+      </div>
+      <div style="margin-bottom:1.5rem">
+        {{ form.confirm_password.label(class="form-label") }}
+        <div class="input-group">
+          <i class="bi bi-lock-fill input-icon"></i>
+          {{ form.confirm_password(class="form-control", placeholder="Repeat password") }}
+        </div>
+        {% for e in form.confirm_password.errors %}<div style="color:var(--danger);font-size:.8rem;margin-top:.25rem">{{ e }}</div>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center">
+        <i class="bi bi-check-circle"></i> Create Account
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

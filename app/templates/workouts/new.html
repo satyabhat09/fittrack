@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Log Workout · FitTrack{% endblock %}
+{% block page_title %}Log Workout{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('workouts.index') }}" class="btn btn-outline btn-sm">
+    <i class="bi bi-arrow-left"></i> Back
+  </a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:720px">
+<form id="workoutForm">
+
+  <!-- Basic info card -->
+  <div class="card p-0 mb-4" style="overflow:hidden">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border)">
+      <div class="card-label">Session details</div>
+      <div style="font-weight:700;font-size:1rem">Workout Info</div>
+    </div>
+    <div style="padding:1.5rem;display:grid;grid-template-columns:1fr 160px 140px;gap:1rem">
+      <div>
+        <label class="form-label">Workout Name</label>
+        <input type="text" id="name" class="form-control" placeholder="e.g. Upper Body Strength" required>
+      </div>
+      <div>
+        <label class="form-label">Date</label>
+        <input type="date" id="workoutDate" class="form-control" required>
+      </div>
+      <div>
+        <label class="form-label">Duration (min)</label>
+        <input type="number" id="duration" class="form-control" min="0" value="45">
+      </div>
+    </div>
+    <div style="padding:0 1.5rem 1.5rem">
+      <label class="form-label">Notes <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+      <textarea id="notes" class="form-control" rows="2" placeholder="How did it go? Any PRs?"></textarea>
+    </div>
+  </div>
+
+  <!-- Exercises card -->
+  <div class="card p-0 mb-4" style="overflow:hidden">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border)">
+      <div class="card-label">Exercises</div>
+      <div style="font-weight:700;font-size:1rem">Add Exercises</div>
+    </div>
+    <div style="padding:1.5rem">
+      <!-- Autocomplete search -->
+      <div class="autocomplete-wrap mb-3">
+        <div class="input-group">
+          <i class="bi bi-search input-icon"></i>
+          <input type="text" id="exerciseSearch" class="form-control" placeholder="Search exercises (e.g. bench press, squat…)">
+        </div>
+        <div id="exerciseResults" class="autocomplete-results d-none"></div>
+      </div>
+
+      <!-- Added exercises list -->
+      <div id="exerciseList"></div>
+
+      <div id="exerciseEmptyHint" style="text-align:center;padding:1.25rem;color:var(--text-muted);font-size:.88rem;border:2px dashed var(--border);border-radius:var(--radius)">
+        <i class="bi bi-plus-circle" style="font-size:1.5rem;display:block;margin-bottom:.5rem;color:var(--text-muted)"></i>
+        Search and add exercises above, or save the workout without any
+      </div>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <div style="display:flex;gap:.75rem">
+    <button type="submit" class="btn btn-primary btn-lg">
+      <i class="bi bi-check-circle"></i> Save Workout
+    </button>
+    <a href="{{ url_for('workouts.index') }}" class="btn btn-outline btn-lg">Cancel</a>
+  </div>
+
+</form>
+</div>
+
+<style>
+@media (max-width:600px) {
+  #workoutForm .info-grid { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/new-workout.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: fittrack-web
+    runtime: python
+    plan: starter
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn wsgi:app --workers 3 --threads 2 --timeout 30 --log-file -"
+    healthCheckPath: /healthz
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fittrack-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: fittrack-redis
+          property: connectionString
+      # Set these manually in the Render dashboard (secrets, not generated):
+      - key: EXERCISEDB_API_KEY
+        sync: false
+      - key: NUTRITIONIX_APP_ID
+        sync: false
+      - key: NUTRITIONIX_API_KEY
+        sync: false
+      - key: STRAVA_CLIENT_ID
+        sync: false
+      - key: STRAVA_CLIENT_SECRET
+        sync: false
+      - key: STRAVA_REDIRECT_URI
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
+
+  - type: redis
+    name: fittrack-redis
+    plan: starter
+    ipAllowList: []  # internal access only
+
+databases:
+  - name: fittrack-db
+    plan: starter
+    postgresMajorVersion: 16
