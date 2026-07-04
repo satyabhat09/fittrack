@@ -1,144 +1,118 @@
 /**
- * New Workout page JS — exercise autocomplete + form submit.
+ * New Workout page — exercise autocomplete + save
  */
-let selectedExercises = [];
-let debounceTimer = null;
+let exercises = [];
+let timer = null;
 
-document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("workoutDate").valueAsDate = new Date();
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('workoutDate').valueAsDate = new Date();
 
-  const searchInput = document.getElementById("exerciseSearch");
-  const resultsBox  = document.getElementById("exerciseResults");
+  const input = document.getElementById('exerciseSearch');
+  const box   = document.getElementById('exerciseResults');
 
-  searchInput.addEventListener("input", () => {
-    clearTimeout(debounceTimer);
-    const q = searchInput.value.trim();
-    if (q.length < 2) { resultsBox.classList.add("d-none"); return; }
-    debounceTimer = setTimeout(() => runSearch(q), 300);
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { box.classList.add('d-none'); return; }
+    timer = setTimeout(() => search(q), 300);
   });
 
-  // Close dropdown when clicking outside
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".autocomplete-wrap")) resultsBox.classList.add("d-none");
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.autocomplete-wrap')) box.classList.add('d-none');
   });
 
-  document.getElementById("workoutForm").addEventListener("submit", submitWorkout);
+  document.getElementById('workoutForm').addEventListener('submit', save);
 });
 
-async function runSearch(q) {
-  const resultsBox = document.getElementById("exerciseResults");
+async function search(q) {
+  const box = document.getElementById('exerciseResults');
   try {
     const data = await ApiClient.get(`/api/v1/workouts/exercise-search?q=${encodeURIComponent(q)}`);
-    renderResults(data.results || []);
-  } catch { resultsBox.classList.add("d-none"); }
+    const results = data.results || [];
+    if (!results.length) { box.classList.add('d-none'); return; }
+    box.innerHTML = '';
+    results.slice(0, 8).forEach(ex => {
+      const el = document.createElement('div');
+      el.className = 'ac-item';
+      el.innerHTML = `<i class="bi bi-lightning-charge"></i><div><div style="font-weight:600">${ex.name}</div><div style="font-size:.75rem;color:var(--tx-3)">${ex.target || ''} · ${ex.equipment || ''}</div></div>`;
+      el.addEventListener('click', () => add(ex));
+      box.appendChild(el);
+    });
+    box.classList.remove('d-none');
+  } catch { box.classList.add('d-none'); }
 }
 
-function renderResults(results) {
-  const resultsBox = document.getElementById("exerciseResults");
-  if (!results.length) { resultsBox.classList.add("d-none"); return; }
-  resultsBox.innerHTML = "";
-  results.slice(0, 8).forEach(ex => {
-    const item = document.createElement("div");
-    item.className = "item";
-    item.innerHTML = `<i class="bi bi-lightning-charge"></i> <strong>${ex.name}</strong> <span style="margin-left:auto;color:var(--text-muted);font-size:.78rem">${ex.target || ''}</span>`;
-    item.addEventListener("click", () => addExercise(ex));
-    resultsBox.appendChild(item);
-  });
-  resultsBox.classList.remove("d-none");
+function add(ex) {
+  exercises.push({ exercise_db_id: ex.id, exercise_name: ex.name, sets: 3, reps: 10, weight_kg: null });
+  document.getElementById('exerciseSearch').value = '';
+  document.getElementById('exerciseResults').classList.add('d-none');
+  render();
 }
 
-function addExercise(ex) {
-  selectedExercises.push({
-    exercise_db_id: ex.id,
-    exercise_name: ex.name,
-    sets: 3, reps: 10, weight_kg: null,
-  });
-  document.getElementById("exerciseSearch").value = "";
-  document.getElementById("exerciseResults").classList.add("d-none");
-  renderExerciseList();
-}
+function render() {
+  const list  = document.getElementById('exerciseList');
+  const empty = document.getElementById('exEmpty');
+  list.innerHTML = '';
+  empty.style.display = exercises.length ? 'none' : '';
 
-function renderExerciseList() {
-  const container  = document.getElementById("exerciseList");
-  const emptyHint  = document.getElementById("exerciseEmptyHint");
-  container.innerHTML = "";
-
-  if (selectedExercises.length === 0) {
-    emptyHint.style.display = "";
-    return;
-  }
-  emptyHint.style.display = "none";
-
-  selectedExercises.forEach((ex, idx) => {
-    const entry = document.createElement("div");
-    entry.className = "exercise-entry";
-    entry.innerHTML = `
-      <div class="exercise-entry-name">
-        <span><i class="bi bi-lightning-charge-fill" style="color:var(--primary);margin-right:.3rem"></i>${ex.exercise_name}</span>
-        <button type="button" class="btn btn-sm" style="color:var(--danger);background:none;border:none;cursor:pointer;padding:0" data-remove="${idx}">
+  exercises.forEach((ex, idx) => {
+    const card = document.createElement('div');
+    card.className = 'exercise-card';
+    card.innerHTML = `
+      <div class="exercise-card-name">
+        <span><i class="bi bi-lightning-charge-fill text-brand" style="margin-right:.3rem"></i>${ex.exercise_name}</span>
+        <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);padding:0 .25rem" data-remove="${idx}">
           <i class="bi bi-x-circle"></i> Remove
         </button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.625rem">
+      <div class="ex-set-grid">
         <div>
-          <label class="form-label" style="font-size:.78rem">Sets</label>
-          <input type="number" class="form-control form-control-sm" value="${ex.sets}" min="0" data-field="sets" data-idx="${idx}">
+          <label class="form-label" style="font-size:.76rem">Sets</label>
+          <input type="number" class="form-control form-control-sm" value="${ex.sets}" min="0" data-f="sets" data-i="${idx}">
         </div>
         <div>
-          <label class="form-label" style="font-size:.78rem">Reps</label>
-          <input type="number" class="form-control form-control-sm" value="${ex.reps}" min="0" data-field="reps" data-idx="${idx}">
+          <label class="form-label" style="font-size:.76rem">Reps</label>
+          <input type="number" class="form-control form-control-sm" value="${ex.reps}" min="0" data-f="reps" data-i="${idx}">
         </div>
         <div>
-          <label class="form-label" style="font-size:.78rem">Weight (kg)</label>
-          <input type="number" class="form-control form-control-sm" placeholder="—" step="0.5" data-field="weight_kg" data-idx="${idx}">
+          <label class="form-label" style="font-size:.76rem">Weight (kg)</label>
+          <input type="number" class="form-control form-control-sm" placeholder="—" step="0.5" data-f="weight_kg" data-i="${idx}">
         </div>
-      </div>
-    `;
-    container.appendChild(entry);
+      </div>`;
+    list.appendChild(card);
   });
 
-  container.querySelectorAll("input[data-field]").forEach(input => {
-    input.addEventListener("change", e => {
-      const idx   = parseInt(e.target.dataset.idx, 10);
-      const field = e.target.dataset.field;
-      selectedExercises[idx][field] = e.target.value ? Number(e.target.value) : null;
+  list.querySelectorAll('input[data-f]').forEach(inp => {
+    inp.addEventListener('change', e => {
+      exercises[+e.target.dataset.i][e.target.dataset.f] = e.target.value ? +e.target.value : null;
     });
   });
-
-  container.querySelectorAll("button[data-remove]").forEach(btn => {
-    btn.addEventListener("click", e => {
-      selectedExercises.splice(parseInt(e.currentTarget.dataset.remove, 10), 1);
-      renderExerciseList();
-    });
+  list.querySelectorAll('[data-remove]').forEach(btn => {
+    btn.addEventListener('click', e => { exercises.splice(+e.currentTarget.dataset.remove, 1); render(); });
   });
 }
 
-async function submitWorkout(event) {
-  event.preventDefault();
-  const submitBtn = event.target.querySelector('[type="submit"]');
-
+async function save(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector('[type="submit"]');
   const payload = {
-    name:             document.getElementById("name").value.trim(),
-    workout_date:     document.getElementById("workoutDate").value,
-    duration_minutes: Number(document.getElementById("duration").value) || 0,
-    notes:            document.getElementById("notes").value.trim(),
-    exercises:        selectedExercises,
+    name: document.getElementById('name').value.trim(),
+    workout_date: document.getElementById('workoutDate').value,
+    duration_minutes: +document.getElementById('duration').value || 0,
+    notes: document.getElementById('notes').value.trim(),
+    exercises,
   };
+  if (!payload.name || !payload.workout_date) { Toast.warning('Please fill in the name and date.'); return; }
 
-  if (!payload.name || !payload.workout_date) {
-    alert("Please fill in the workout name and date.");
-    return;
-  }
-
-  submitBtn.disabled = true;
-  submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving…';
-
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving…';
   try {
-    await ApiClient.post("/api/v1/workouts", payload);
-    window.location.href = "/workouts/";
+    await ApiClient.post('/api/v1/workouts', payload);
+    Toast.success('Workout saved!');
+    setTimeout(() => window.location.href = '/workouts/', 600);
   } catch (err) {
-    alert("Couldn't save workout: " + err.message);
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = '<i class="bi bi-check-circle"></i> Save Workout';
+    Toast.error('Could not save: ' + err.message);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Workout';
   }
 }

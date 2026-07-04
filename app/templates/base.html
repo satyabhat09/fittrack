@@ -1,86 +1,117 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FitTrack{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet">
-    {% block extra_head %}{% endblock %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}FitTrack{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body {% if current_user.is_authenticated and current_user.dark_mode %}data-dark="true"{% endif %}>
 
 {% if current_user.is_authenticated %}
-<div class="app-wrapper">
+<div class="app-shell">
 
-  <!-- Sidebar -->
+  <!-- ═══════════════ SIDEBAR ═══════════════ -->
   <aside class="sidebar" id="sidebar">
     <a href="{{ url_for('dashboard.index') }}" class="sidebar-brand">
-      <div class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></div>
-      FitTrack
+      <div class="sidebar-logo"><i class="bi bi-lightning-charge-fill"></i></div>
+      <span class="sidebar-brand-text">FitTrack</span>
+      <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Collapse sidebar">
+        <i class="bi bi-layout-sidebar-reverse"></i>
+      </button>
     </a>
+
     <nav class="sidebar-nav">
-      <div class="sidebar-section">Main</div>
+      <div class="nav-section">Overview</div>
       <a href="{{ url_for('dashboard.index') }}"
-         class="sidebar-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
-        <i class="bi bi-grid-1x2"></i> Dashboard
+         class="nav-link {% if request.endpoint=='dashboard.index' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span class="nav-label">Dashboard</span>
       </a>
+
+      <div class="nav-section">Training</div>
       <a href="{{ url_for('workouts.index') }}"
-         class="sidebar-link {% if request.endpoint and 'workout' in request.endpoint %}active{% endif %}">
-        <i class="bi bi-fire"></i> Workouts
+         class="nav-link {% if request.endpoint and 'workout' in request.endpoint %}active{% endif %}">
+        <i class="bi bi-fire"></i>
+        <span class="nav-label">Workouts</span>
       </a>
+
+      <div class="nav-section">Health</div>
       <a href="{{ url_for('nutrition.index') }}"
-         class="sidebar-link {% if request.endpoint and 'nutrition' in request.endpoint %}active{% endif %}">
-        <i class="bi bi-egg-fried"></i> Nutrition
+         class="nav-link {% if request.endpoint and 'nutrition' in request.endpoint %}active{% endif %}">
+        <i class="bi bi-egg-fried"></i>
+        <span class="nav-label">Nutrition</span>
       </a>
-      <div class="sidebar-section" style="margin-top:1rem">Integrations</div>
+
+      <div class="nav-section">Account</div>
+      <a href="{{ url_for('profile.index') }}"
+         class="nav-link {% if request.endpoint and 'profile' in request.endpoint %}active{% endif %}">
+        <i class="bi bi-person-circle"></i>
+        <span class="nav-label">Profile</span>
+      </a>
+
       {% if current_user.strava_token %}
-      <a href="#" id="sidebarSyncStrava" class="sidebar-link">
-        <i class="bi bi-arrow-repeat"></i> Sync Strava
+      <a href="#" class="nav-link" id="stravaSync">
+        <i class="bi bi-strava"></i>
+        <span class="nav-label">Sync Strava</span>
       </a>
       {% else %}
-      <a href="{{ url_for('integrations.strava_connect') }}" class="sidebar-link">
-        <i class="bi bi-link-45deg"></i> Connect Strava
+      <a href="{{ url_for('integrations.strava_connect') }}" class="nav-link">
+        <i class="bi bi-link-45deg"></i>
+        <span class="nav-label">Connect Strava</span>
       </a>
       {% endif %}
     </nav>
+
     <div class="sidebar-footer">
-      <div style="display:flex;align-items:center;gap:.625rem;padding:.25rem .5rem;margin-bottom:.5rem">
-        <div style="width:34px;height:34px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary);font-size:.9rem;flex-shrink:0;">
-          {{ current_user.username[0].upper() }}
-        </div>
-        <div style="min-width:0">
-          <div style="font-weight:600;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ current_user.username }}</div>
-          <div style="font-size:.75rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ current_user.email }}</div>
-        </div>
+      <!-- Theme toggle -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;margin-bottom:.5rem">
+        <span style="font-size:.78rem;color:rgba(255,255,255,.4);font-weight:600;letter-spacing:.05em" class="nav-label">DARK MODE</span>
+        <div class="theme-toggle" id="themeToggle"></div>
       </div>
-      <a href="{{ url_for('auth.logout') }}" class="sidebar-link" style="margin-top:.25rem">
-        <i class="bi bi-box-arrow-right"></i> Sign Out
+      <a href="{{ url_for('profile.index') }}" class="user-card">
+        <div class="user-avatar">{{ current_user.initials }}</div>
+        <div class="user-meta">
+          <div class="user-name">{{ current_user.name }}</div>
+          <div class="user-goal">{{ current_user.fitness_goal|replace('_',' ')|title if current_user.fitness_goal else 'Set your goal' }}</div>
+        </div>
+      </a>
+      <a href="{{ url_for('auth.logout') }}" class="nav-link" style="margin-top:.25rem">
+        <i class="bi bi-box-arrow-right"></i>
+        <span class="nav-label">Sign Out</span>
       </a>
     </div>
   </aside>
 
-  <!-- Main content -->
+  <!-- ═══════════════ MAIN ═══════════════ -->
   <div class="main-content">
     <header class="topbar">
-      <div style="display:flex;align-items:center;gap:.75rem">
-        <button class="btn-icon d-md-none" id="sidebarToggle" type="button">
+      <div class="topbar-left">
+        <button class="btn-icon d-lg-none" id="sidebarMobileBtn" type="button">
           <i class="bi bi-list"></i>
         </button>
-        <h1 class="topbar-title">{% block page_title %}{% endblock %}</h1>
+        <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
       </div>
-      <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+      <div class="topbar-right">
+        {% block topbar_actions %}{% endblock %}
+        <a href="{{ url_for('profile.index') }}" class="user-avatar" style="width:34px;height:34px;font-size:.8rem;text-decoration:none;flex-shrink:0;background:linear-gradient(135deg,var(--brand),#818cf8)">
+          {{ current_user.initials }}
+        </a>
+      </div>
     </header>
 
+    <!-- Flash messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
       <div style="padding:1rem 1.75rem 0">
-        {% for category, message in messages %}
-        <div class="alert alert-{{ 'danger' if category == 'danger' else ('success' if category == 'success' else 'info') }}">
-          <i class="bi bi-{{ 'check-circle' if category == 'success' else ('exclamation-circle' if category == 'danger' else 'info-circle') }}"></i>
-          {{ message }}
-          <button type="button" style="margin-left:auto;background:none;border:none;cursor:pointer;opacity:.6;font-size:1rem" onclick="this.parentElement.remove()">×</button>
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ 'danger' if cat=='danger' else ('success' if cat=='success' else 'info') }}">
+          <i class="bi bi-{{ 'check-circle-fill' if cat=='success' else ('exclamation-circle-fill' if cat=='danger' else 'info-circle-fill') }}"></i>
+          <span>{{ msg }}</span>
+          <button class="alert-dismiss">×</button>
         </div>
         {% endfor %}
       </div>
@@ -91,32 +122,24 @@
       {% block content %}{% endblock %}
     </div>
   </div>
-</div>
+</div><!-- /app-shell -->
 
+{% else %}
+<!-- Unauthenticated layout — auth pages handle their own structure -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div style="position:fixed;top:1rem;right:1rem;z-index:9999">
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ 'danger' if cat=='danger' else cat }}" style="min-width:280px">{{ msg }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
 {% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ url_for('static', filename='js/api-client.js') }}"></script>
-<script>
-  const sidebarToggle = document.getElementById('sidebarToggle');
-  const sidebar = document.getElementById('sidebar');
-  if (sidebarToggle && sidebar) {
-    sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
-  }
-  const sidebarSync = document.getElementById('sidebarSyncStrava');
-  if (sidebarSync) {
-    sidebarSync.addEventListener('click', async (e) => {
-      e.preventDefault();
-      sidebarSync.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing…';
-      try {
-        const res = await fetch('/integrations/strava/sync', { method: 'POST' });
-        const d = await res.json();
-        if (d.success) window.location.reload();
-        else alert(d.error || 'Sync failed');
-      } catch { alert('Sync failed'); }
-    });
-  }
-</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

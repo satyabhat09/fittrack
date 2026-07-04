@@ -90,3 +90,23 @@ def delete_log(log_id):
     db.session.delete(log)
     db.session.commit()
     return jsonify(success=True)
+
+
+@nutrition_api_bp.route("/summary", methods=["GET"])
+@login_required
+def summary():
+    """14-day calorie trend for dashboard chart."""
+    from sqlalchemy import func
+    from datetime import timedelta, date
+    start = date.today() - timedelta(days=13)
+    rows = (
+        db.session.query(NutritionLog.log_date, func.sum(NutritionLog.calories))
+        .filter(NutritionLog.user_id == current_user.id, NutritionLog.log_date >= start)
+        .group_by(NutritionLog.log_date)
+        .order_by(NutritionLog.log_date)
+        .all()
+    )
+    return jsonify(
+        labels=[r[0].isoformat() for r in rows],
+        totals=[float(r[1]) for r in rows],
+    )

@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Workouts · FitTrack{% endblock %}
 {% block page_title %}Workouts{% endblock %}
-
 {% block topbar_actions %}
   <a href="{{ url_for('workouts.new') }}" class="btn btn-primary btn-sm">
     <i class="bi bi-plus-lg"></i> Log Workout
@@ -10,38 +9,36 @@
 
 {% block content %}
 {% if workouts %}
-<div class="card p-0" style="overflow:hidden">
-  <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+<div class="card" style="overflow:hidden">
+  <div class="card-header">
     <div>
-      <div class="card-label">History</div>
-      <div style="font-weight:700;font-size:1rem">All Workouts</div>
+      <div class="card-subtitle">History</div>
+      <div class="card-title">All Workouts</div>
     </div>
     <span class="badge badge-purple">{{ workouts|length }} sessions</span>
   </div>
 
   {% for w in workouts %}
-  <div class="workout-row" id="workout-{{ w.id }}">
-    <div class="workout-date-badge">
-      <div class="day">{{ w.workout_date.day }}</div>
-<div class="mon">{{ w.workout_date.strftime('%b') }}</div>
+  <div class="workout-row" id="wr-{{ w.id }}">
+    <div class="date-badge">
+      <div class="d-day">{{ w.workout_date.strftime('%#d') }}</div>
+      <div class="d-mon">{{ w.workout_date.strftime('%b') }}</div>
     </div>
     <div class="workout-info">
       <div class="workout-name">{{ w.name }}</div>
       <div class="workout-meta">
         <i class="bi bi-clock"></i> {{ w.duration_minutes }} min
         {% if w.exercise_logs %}
-          · <i class="bi bi-list-check"></i> {{ w.exercise_logs|length }} exercises
+          <span>·</span><i class="bi bi-list-check"></i> {{ w.exercise_logs|length }} exercises
         {% endif %}
         {% if w.source == 'strava' %}
-          · <span style="color:var(--warning);font-weight:600"><i class="bi bi-strava"></i> Strava</span>
+          <span class="badge badge-orange" style="font-size:.65rem"><i class="bi bi-strava"></i> Strava</span>
         {% endif %}
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:.5rem;margin-left:auto">
-      <span class="badge badge-{% if w.source == 'strava' %}orange{% else %}purple{% endif %}">
-        {{ w.source }}
-      </span>
-      <button class="btn-icon delete-workout-btn" data-id="{{ w.id }}" title="Delete workout">
+      <span class="badge badge-{% if w.source=='strava' %}orange{% else %}purple{% endif %}">{{ w.source }}</span>
+      <button class="btn-icon sm del-btn" data-id="{{ w.id }}" title="Delete">
         <i class="bi bi-trash" style="color:var(--danger)"></i>
       </button>
     </div>
@@ -53,10 +50,10 @@
 <div class="card">
   <div class="empty-state">
     <div class="empty-icon"><i class="bi bi-lightning-charge"></i></div>
-    <h5>No workouts yet</h5>
-    <p>Log your first session and start building your streak!</p>
+    <h5>No workouts logged yet</h5>
+    <p>Start building your fitness history — log your first session now.</p>
     <a href="{{ url_for('workouts.new') }}" class="btn btn-primary">
-      <i class="bi bi-plus-circle"></i> Log Your First Workout
+      <i class="bi bi-plus-circle"></i> Log First Workout
     </a>
   </div>
 </div>
@@ -65,16 +62,14 @@
 
 {% block extra_scripts %}
 <script>
-document.querySelectorAll('.delete-workout-btn').forEach(btn => {
+document.querySelectorAll('.del-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     if (!confirm('Delete this workout?')) return;
-    const id = btn.dataset.id;
     try {
-      await ApiClient.del('/api/v1/workouts/' + id);
-      document.getElementById('workout-' + id).remove();
-    } catch (err) {
-      alert('Could not delete: ' + err.message);
-    }
+      await ApiClient.del('/api/v1/workouts/' + btn.dataset.id);
+      document.getElementById('wr-' + btn.dataset.id).remove();
+      Toast.success('Workout deleted');
+    } catch (err) { Toast.error(err.message); }
   });
 });
 </script>

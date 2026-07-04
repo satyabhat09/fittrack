@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · FitTrack{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
-
 {% block topbar_actions %}
   <a href="{{ url_for('workouts.new') }}" class="btn btn-primary btn-sm">
     <i class="bi bi-plus-lg"></i> Log Workout
@@ -10,88 +9,88 @@
 
 {% block content %}
 
-<!-- ===== STAT CARDS ===== -->
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.75rem">
+<!-- ── STAT CARDS ── -->
+<div class="stat-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
 
-  <div class="stat-card">
-    <div class="stat-icon purple"><i class="bi bi-fire"></i></div>
-    <div>
-      <div class="stat-label">Workouts this week</div>
+  <div class="stat-card purple">
+    <div class="stat-icon si-purple"><i class="bi bi-fire"></i></div>
+    <div class="stat-body">
       <div class="stat-value">{{ workouts_this_week }}</div>
-      <div class="stat-delta up"><i class="bi bi-arrow-up"></i> {{ workouts_this_month }} this month</div>
+      <div class="stat-label">Workouts this week</div>
+      <div class="stat-trend up"><i class="bi bi-arrow-up-short"></i> {{ workouts_this_month }} this month</div>
     </div>
   </div>
 
-  <div class="stat-card">
-    <div class="stat-icon green"><i class="bi bi-clock-history"></i></div>
-    <div>
-      <div class="stat-label">Active minutes (30d)</div>
+  <div class="stat-card green">
+    <div class="stat-icon si-green"><i class="bi bi-clock-history"></i></div>
+    <div class="stat-body">
       <div class="stat-value">{{ total_minutes }}</div>
-      <div class="stat-delta up"><i class="bi bi-check-circle"></i> Keep it up!</div>
+      <div class="stat-label">Active minutes (30d)</div>
+      <div class="stat-trend up"><i class="bi bi-check-circle"></i> On track</div>
     </div>
   </div>
 
-  <div class="stat-card">
-    <div class="stat-icon orange"><i class="bi bi-egg-fried"></i></div>
-    <div>
-      <div class="stat-label">Calories today</div>
+  <div class="stat-card orange">
+    <div class="stat-icon si-orange"><i class="bi bi-egg-fried"></i></div>
+    <div class="stat-body">
       <div class="stat-value">{{ calories_today }}</div>
-      <div class="stat-delta {% if calories_today > 2000 %}down{% else %}up{% endif %}">
-        <i class="bi bi-{% if calories_today > 2000 %}exclamation-circle{% else %}check-circle{% endif %}"></i>
-        Goal: 2,000 kcal
+      <div class="stat-label">Calories today</div>
+      <div class="stat-trend {% if calories_today > (current_user.daily_calorie_goal or 2000) %}down{% else %}up{% endif %}">
+        <i class="bi bi-bullseye"></i> Goal: {{ current_user.daily_calorie_goal or 2000 }}
       </div>
     </div>
   </div>
 
-  <div class="stat-card">
-    <div class="stat-icon blue"><i class="bi bi-trophy"></i></div>
-    <div>
-      <div class="stat-label">Total workouts</div>
+  <div class="stat-card blue">
+    <div class="stat-icon si-blue"><i class="bi bi-trophy-fill"></i></div>
+    <div class="stat-body">
       <div class="stat-value">{{ total_workouts }}</div>
-      <div class="stat-delta up"><i class="bi bi-star"></i> All time</div>
+      <div class="stat-label">Total workouts</div>
+      <div class="stat-trend flat"><i class="bi bi-star"></i> All time</div>
     </div>
   </div>
 
 </div>
 
-<!-- ===== CHART + RECENT ===== -->
-<div style="display:grid;grid-template-columns:1fr 380px;gap:1.25rem;margin-bottom:1.25rem" class="responsive-grid">
+<!-- ── MAIN GRID ── -->
+<div style="display:grid;grid-template-columns:1fr 360px;gap:1.25rem;margin-bottom:1.25rem" class="dash-grid">
 
-  <!-- Chart card -->
-  <div class="card p-0" style="overflow:hidden">
-    <div style="padding:1.25rem 1.5rem .75rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)">
+  <!-- Activity Chart -->
+  <div class="card">
+    <div class="card-header">
       <div>
-        <div class="card-label">Workout activity</div>
-        <div style="font-weight:700;font-size:1rem">Last 30 days</div>
+        <div class="card-subtitle">30-day overview</div>
+        <div class="card-title">Workout Activity</div>
       </div>
       <span class="badge badge-purple">{{ workouts_this_month }} sessions</span>
     </div>
     <div style="padding:1.25rem 1.5rem">
-      <canvas id="workoutsChart" height="90"></canvas>
+      <canvas id="activityChart" height="100"></canvas>
     </div>
   </div>
 
-  <!-- Recent workouts -->
-  <div class="card p-0" style="overflow:hidden">
-    <div style="padding:1.25rem 1.5rem .75rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+  <!-- Recent Workouts -->
+  <div class="card" style="overflow:hidden">
+    <div class="card-header">
       <div>
-        <div class="card-label">Recent</div>
-        <div style="font-weight:700;font-size:1rem">Workouts</div>
+        <div class="card-subtitle">Latest</div>
+        <div class="card-title">Recent Workouts</div>
       </div>
-      <a href="{{ url_for('workouts.index') }}" style="font-size:.8rem;color:var(--primary);font-weight:600;text-decoration:none">See all →</a>
+      <a href="{{ url_for('workouts.index') }}" style="font-size:.8rem;color:var(--brand);font-weight:600;text-decoration:none">See all →</a>
     </div>
     {% if recent_workouts %}
       {% for w in recent_workouts %}
       <div class="workout-row">
-        <div class="workout-date-badge">
-          <div class="day">{{ w.workout_date.strftime('%-d') }}</div>
-          <div class="mon">{{ w.workout_date.strftime('%b') }}</div>
+        <div class="date-badge">
+          <div class="d-day">{{ w.workout_date.strftime('%#d') }}</div>
+          <div class="d-mon">{{ w.workout_date.strftime('%b') }}</div>
         </div>
         <div class="workout-info">
           <div class="workout-name">{{ w.name }}</div>
           <div class="workout-meta">
-            <i class="bi bi-clock"></i> {{ w.duration_minutes }} min
-            {% if w.source == 'strava' %} · <span style="color:var(--warning)">Strava</span>{% endif %}
+            <i class="bi bi-clock"></i> {{ w.duration_minutes }}min
+            {% if w.exercise_logs %}<span>· {{ w.exercise_logs|length }} exercises</span>{% endif %}
+            {% if w.source=='strava' %}<span class="badge badge-orange" style="font-size:.65rem">Strava</span>{% endif %}
           </div>
         </div>
       </div>
@@ -99,44 +98,73 @@
     {% else %}
       <div class="empty-state" style="padding:2rem">
         <div class="empty-icon"><i class="bi bi-clipboard-x"></i></div>
-        <p style="margin:0">No workouts yet. Log your first one!</p>
+        <p style="margin:0">No workouts yet — <a href="{{ url_for('workouts.new') }}" style="color:var(--brand)">log your first</a></p>
       </div>
     {% endif %}
   </div>
-
 </div>
 
-<!-- ===== QUICK ACTIONS ===== -->
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem">
-  <a href="{{ url_for('workouts.new') }}" class="card p-3" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:.75rem;transition:box-shadow .15s">
-    <div class="stat-icon purple" style="width:40px;height:40px;flex-shrink:0"><i class="bi bi-plus-circle" style="font-size:1.1rem"></i></div>
-    <div>
-      <div style="font-weight:700;font-size:.9rem">Log Workout</div>
-      <div style="font-size:.78rem;color:var(--text-muted)">Track a session</div>
+<!-- ── BOTTOM ROW ── -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem" class="dash-grid-2">
+
+  <!-- Calories Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-subtitle">14-day trend</div>
+        <div class="card-title">Calorie Intake</div>
+      </div>
     </div>
-  </a>
-  <a href="{{ url_for('nutrition.index') }}" class="card p-3" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:.75rem">
-    <div class="stat-icon green" style="width:40px;height:40px;flex-shrink:0"><i class="bi bi-egg-fried" style="font-size:1.1rem"></i></div>
-    <div>
-      <div style="font-weight:700;font-size:.9rem">Log Food</div>
-      <div style="font-size:.78rem;color:var(--text-muted)">Track nutrition</div>
+    <div style="padding:1.25rem 1.5rem">
+      <canvas id="caloriesChart" height="110"></canvas>
     </div>
-  </a>
-  {% if not has_strava %}
-  <a href="{{ url_for('integrations.strava_connect') }}" class="card p-3" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:.75rem">
-    <div class="stat-icon orange" style="width:40px;height:40px;flex-shrink:0"><i class="bi bi-link-45deg" style="font-size:1.1rem"></i></div>
-    <div>
-      <div style="font-weight:700;font-size:.9rem">Connect Strava</div>
-      <div style="font-size:.78rem;color:var(--text-muted)">Sync activities</div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card card-p">
+    <div class="card-subtitle" style="margin-bottom:.875rem">Quick Actions</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <a href="{{ url_for('workouts.new') }}" style="text-decoration:none">
+        <div class="card" style="padding:1rem;text-align:center;border:2px dashed var(--border);box-shadow:none;transition:all var(--dur);cursor:pointer" onmouseover="this.style.borderColor='var(--brand)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:1.5rem;color:var(--brand);margin-bottom:.375rem"><i class="bi bi-plus-circle-fill"></i></div>
+          <div style="font-size:.83rem;font-weight:700;color:var(--tx-1)">Log Workout</div>
+        </div>
+      </a>
+      <a href="{{ url_for('nutrition.index') }}" style="text-decoration:none">
+        <div class="card" style="padding:1rem;text-align:center;border:2px dashed var(--border);box-shadow:none;transition:all var(--dur);cursor:pointer" onmouseover="this.style.borderColor='var(--success)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:1.5rem;color:var(--success);margin-bottom:.375rem"><i class="bi bi-egg-fried"></i></div>
+          <div style="font-size:.83rem;font-weight:700;color:var(--tx-1)">Log Food</div>
+        </div>
+      </a>
+      <a href="{{ url_for('profile.index') }}" style="text-decoration:none">
+        <div class="card" style="padding:1rem;text-align:center;border:2px dashed var(--border);box-shadow:none;transition:all var(--dur);cursor:pointer" onmouseover="this.style.borderColor='var(--warning)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:1.5rem;color:var(--warning);margin-bottom:.375rem"><i class="bi bi-person-circle"></i></div>
+          <div style="font-size:.83rem;font-weight:700;color:var(--tx-1)">My Profile</div>
+        </div>
+      </a>
+      {% if not has_strava %}
+      <a href="{{ url_for('integrations.strava_connect') }}" style="text-decoration:none">
+        <div class="card" style="padding:1rem;text-align:center;border:2px dashed var(--border);box-shadow:none;transition:all var(--dur);cursor:pointer" onmouseover="this.style.borderColor='var(--warning)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:1.5rem;color:var(--warning);margin-bottom:.375rem"><i class="bi bi-strava"></i></div>
+          <div style="font-size:.83rem;font-weight:700;color:var(--tx-1)">Connect Strava</div>
+        </div>
+      </a>
+      {% else %}
+      <a href="{{ url_for('nutrition.index') }}" style="text-decoration:none">
+        <div class="card" style="padding:1rem;text-align:center;border:2px dashed var(--border);box-shadow:none;transition:all var(--dur);cursor:pointer" onmouseover="this.style.borderColor='var(--info)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:1.5rem;color:var(--info);margin-bottom:.375rem"><i class="bi bi-bar-chart-fill"></i></div>
+          <div style="font-size:.83rem;font-weight:700;color:var(--tx-1)">Nutrition Log</div>
+        </div>
+      </a>
+      {% endif %}
     </div>
-  </a>
-  {% endif %}
+  </div>
 </div>
 
 <style>
-@media (max-width:900px) {
-  .responsive-grid { grid-template-columns: 1fr !important; }
-}
+@media(max-width:1024px){ .dash-grid{grid-template-columns:1fr!important} .dash-grid-2{grid-template-columns:1fr!important} }
+@media(max-width:600px){ .stat-grid{grid-template-columns:1fr 1fr!important} }
+@media(max-width:400px){ .stat-grid{grid-template-columns:1fr!important} }
 </style>
 {% endblock %}
 

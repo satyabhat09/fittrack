@@ -1,64 +1,85 @@
 /**
- * Dashboard page logic: loads the 30-day workout summary into Chart.js
- * and wires up the manual Strava sync button.
+ * Dashboard charts — activity bar chart + calories trend line chart
  */
-document.addEventListener("DOMContentLoaded", async () => {
-  await renderWorkoutsChart();
+document.addEventListener('DOMContentLoaded', async () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor = isDark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.05)';
+  const textColor = isDark ? '#94a3b8' : '#64748b';
 
-  const syncBtn = document.getElementById("syncStravaBtn");
-  if (syncBtn) {
-    syncBtn.addEventListener("click", async () => {
-      syncBtn.disabled = true;
-      syncBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing...';
-      try {
-        const res = await fetch("/integrations/strava/sync", { method: "POST" });
-        const data = await res.json();
-        if (data.success) {
-          window.location.reload();
-        } else {
-          alert(data.error || "Sync failed.");
-        }
-      } catch (err) {
-        alert("Sync failed: " + err.message);
-      } finally {
-        syncBtn.disabled = false;
-        syncBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Sync Strava';
-      }
-    });
-  }
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = textColor;
+
+  await Promise.all([renderActivityChart(gridColor, textColor), renderCaloriesChart(gridColor, textColor)]);
 });
 
-async function renderWorkoutsChart() {
-  const canvas = document.getElementById("workoutsChart");
+async function renderActivityChart(gridColor, textColor) {
+  const canvas = document.getElementById('activityChart');
   if (!canvas) return;
 
-  let summary;
-  try {
-    summary = await ApiClient.get("/api/v1/workouts/summary");
-  } catch (err) {
-    canvas.replaceWith(document.createTextNode("Couldn't load workout data."));
-    return;
-  }
+  let data;
+  try { data = await ApiClient.get('/api/v1/workouts/summary'); }
+  catch { canvas.replaceWith(Object.assign(document.createElement('p'), { textContent: 'Could not load activity data.', className: 'text-muted' })); return; }
 
   new Chart(canvas, {
-    type: "bar",
+    type: 'bar',
     data: {
-      labels: summary.labels,
-      datasets: [
-        {
-          label: "Workouts",
-          data: summary.counts,
-          backgroundColor: "rgba(13, 110, 253, 0.7)",
-          borderRadius: 4,
-        },
-      ],
+      labels: data.labels.map(d => { const dt = new Date(d); return dt.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
+      datasets: [{
+        label: 'Workouts',
+        data: data.counts,
+        backgroundColor: 'rgba(99,102,241,.75)',
+        hoverBackgroundColor: '#6366f1',
+        borderRadius: 5,
+        borderSkipped: false,
+      }]
     },
     options: {
-      responsive: true,
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false }, tooltip: {
+        backgroundColor: '#0f172a', titleColor: '#fff', bodyColor: '#94a3b8',
+        padding: 10, cornerRadius: 8,
+      }},
       scales: {
-        y: { beginAtZero: true, ticks: { precision: 0 } },
-      },
-      plugins: { legend: { display: false } },
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: textColor } },
+        y: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+async function renderCaloriesChart(gridColor, textColor) {
+  const canvas = document.getElementById('caloriesChart');
+  if (!canvas) return;
+
+  let data;
+  try { data = await ApiClient.get('/api/v1/nutrition/summary'); }
+  catch { return; }
+
+  new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: data.labels.map(d => { const dt = new Date(d); return dt.toLocaleDateString('en', { month: 'short', day: 'numeric' }); }),
+      datasets: [{
+        label: 'Calories',
+        data: data.totals,
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,.08)',
+        borderWidth: 2.5,
+        pointBackgroundColor: '#10b981',
+        pointRadius: 3, pointHoverRadius: 5,
+        tension: .4, fill: true,
+      }]
     },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false }, tooltip: {
+        backgroundColor: '#0f172a', titleColor: '#fff', bodyColor: '#94a3b8',
+        padding: 10, cornerRadius: 8,
+      }},
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 7, color: textColor } },
+        y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } }
+      }
+    }
   });
 }

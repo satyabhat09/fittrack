@@ -55,12 +55,14 @@ def _register_blueprints(app):
     from app.blueprints.integrations import integrations_bp
     from app.api.workouts_api import workouts_api_bp
     from app.api.nutrition_api import nutrition_api_bp
+    from app.blueprints.profile import profile_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(workouts_bp)
     app.register_blueprint(nutrition_bp)
     app.register_blueprint(integrations_bp)
+    app.register_blueprint(profile_bp)
     app.register_blueprint(workouts_api_bp, url_prefix="/api/v1/workouts")
     app.register_blueprint(nutrition_api_bp, url_prefix="/api/v1/nutrition")
 
